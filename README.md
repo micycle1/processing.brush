@@ -1,3 +1,5 @@
+[![](https://jitpack.io/v/micycle1/processing.brush.svg)](https://jitpack.io/#micycle1/processing.brush)
+
 # processing.brush
 
 Draws with pencils, charcoal, markers, watercolour and hatching in [Processing](https://processing.org/). It's a Java port of [p5.brush](https://github.com/acamposuribe/p5.brush), by Alejandro Campos Uribe.
