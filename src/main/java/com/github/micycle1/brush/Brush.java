@@ -817,20 +817,8 @@ public final class Brush {
 	/** Draws a shape at a position. */
 	public void shape(PShape shape, double x, double y) {
 		for (List<Shapes.Outline> outlines : Shapes.outlines(shape, x, y)) {
-			final List<Ring> rings = new ArrayList<>();
-			final Map<Ring, List<Path>> paths = new IdentityHashMap<>();
-			for (Shapes.Outline outline : outlines) {
-				final Ring ring = outline.ring();
-				if (ring.size() > 2) {
-					rings.add(ring);
-				}
-				final double[][] points = new double[ring.size()][];
-				for (int i = 0; i < points.length; i++) {
-					points[i] = new double[] { ring.x[i], ring.y[i], 1 };
-				}
-				final Plot.Spline spline = new Plot.Spline(points, 0, outline.closed() && points.length > 2, 1);
-				paths.put(ring, spline.plot.paths(spline.startX, spline.startY, 1));
-			}
+			final List<Ring> rings = areas(outlines);
+			final Map<Ring, List<Path>> paths = paths(outlines);
 			if (!rings.isEmpty()) {
 				for (List<Ring> polygon : Shapes.polygons(rings)) {
 					if (s.wash) {
@@ -850,6 +838,31 @@ public final class Brush {
 		}
 	}
 
+	/** Returns the outlines that aren't just a line. */
+	private static List<Ring> areas(List<Shapes.Outline> outlines) {
+		final List<Ring> rings = new ArrayList<>();
+		for (Shapes.Outline outline : outlines) {
+			if (outline.ring().size() > 2) {
+				rings.add(outline.ring());
+			}
+		}
+		return rings;
+	}
+
+	private static Map<Ring, List<Path>> paths(List<Shapes.Outline> outlines) {
+		final Map<Ring, List<Path>> paths = new IdentityHashMap<>();
+		for (Shapes.Outline outline : outlines) {
+			final Ring ring = outline.ring();
+			final double[][] points = new double[ring.size()][];
+			for (int i = 0; i < points.length; i++) {
+				points[i] = new double[] { ring.x[i], ring.y[i], 1 };
+			}
+			final Plot.Spline spline = new Plot.Spline(points, 0, outline.closed() && points.length > 2, 1);
+			paths.put(ring, spline.plot.paths(spline.startX, spline.startY, 1));
+		}
+		return paths;
+	}
+
 	/** Returns rings as they are bent by the field, if there is one. */
 	private List<Ring> bent(List<Ring> rings, Map<Ring, List<Path>> paths, double spacing) {
 		if (s.field == null) {
@@ -860,6 +873,145 @@ public final class Brush {
 			bent.add(ring(paths.get(ring), spacing));
 		}
 		return bent;
+	}
+
+	/**
+	 * Hatches several polygons as if they were one, so that the lines continue from one to the
+	 * next. Where they overlap is left empty, so one that's inside of another is a hole. Nothing
+	 * else is drawn, and it's done in the way that was last chosen with {@link #hatch}, even
+	 * after noHatch(). A field bends the lines, but not the edges of the polygons.
+	 *
+	 * @param polygons each is a list of points, that are x and y
+	 */
+	public void hatchArray(float[][][] polygons) {
+		hatchArray(polygons, false);
+	}
+
+	/**
+	 * @param overlaps whether to also hatch where polygons overlap. One that goes around the other
+	 *                 way to those that it overlaps still makes a hole.
+	 */
+	public void hatchArray(float[][][] polygons, boolean overlaps) {
+		hatchTogether(rings(polygons), overlaps);
+	}
+
+	/** @see #hatchArray(float[][][]) */
+	public void hatchArray(List<? extends List<PVector>> polygons) {
+		hatchArray(polygons, false);
+	}
+
+	/** @see #hatchArray(float[][][], boolean) */
+	public void hatchArray(List<? extends List<PVector>> polygons, boolean overlaps) {
+		hatchTogether(rings(polygons), overlaps);
+	}
+
+	/**
+	 * Hatches all of a shape's children as if they were one, instead of one by one as
+	 * {@link #shape(PShape)} does. As there, a field bends their edges.
+	 */
+	public void hatchArray(PShape shape) {
+		hatchArray(shape, false);
+	}
+
+	/** @see #hatchArray(float[][][], boolean) */
+	public void hatchArray(PShape shape, boolean overlaps) {
+		hatchTogether(rings(shape), overlaps);
+	}
+
+	/**
+	 * Shades several polygons as if they were one, so that strokes sweep across all of them.
+	 * Where they overlap is left empty, so one that's inside of another is a hole. Nothing else
+	 * is drawn, and it's done in the way that was last chosen with {@link #mass}, even after
+	 * noMass(). A field doesn't bend the edges of the polygons.
+	 *
+	 * @param polygons each is a list of points, that are x and y
+	 */
+	public void massArray(float[][][] polygons) {
+		massArray(polygons, false);
+	}
+
+	/**
+	 * @param overlaps whether to also shade where polygons overlap. One that goes around the other
+	 *                 way to those that it overlaps still makes a hole.
+	 */
+	public void massArray(float[][][] polygons, boolean overlaps) {
+		massTogether(rings(polygons), overlaps);
+	}
+
+	/** @see #massArray(float[][][]) */
+	public void massArray(List<? extends List<PVector>> polygons) {
+		massArray(polygons, false);
+	}
+
+	/** @see #massArray(float[][][], boolean) */
+	public void massArray(List<? extends List<PVector>> polygons, boolean overlaps) {
+		massTogether(rings(polygons), overlaps);
+	}
+
+	/**
+	 * Shades all of a shape's children as if they were one, instead of one by one as
+	 * {@link #shape(PShape)} does. As there, a field bends their edges.
+	 */
+	public void massArray(PShape shape) {
+		massArray(shape, false);
+	}
+
+	/** @see #massArray(float[][][], boolean) */
+	public void massArray(PShape shape, boolean overlaps) {
+		massTogether(rings(shape), overlaps);
+	}
+
+	private void hatchTogether(List<Ring> rings, boolean overlaps) {
+		if (!rings.isEmpty()) {
+			hatchLines(rings, overlaps);
+		}
+	}
+
+	private void massTogether(List<Ring> rings, boolean overlaps) {
+		if (s.massBrush == null) {
+			throw new IllegalStateException("Choose a brush with mass() before massArray().");
+		}
+		if (!rings.isEmpty()) {
+			mass(rings, overlaps);
+		}
+	}
+
+	private static List<Ring> rings(float[][][] polygons) {
+		final List<Ring> rings = new ArrayList<>();
+		for (float[][] points : polygons) {
+			rings.add(checked(Ring.of(points)));
+		}
+		return rings;
+	}
+
+	private static List<Ring> rings(List<? extends List<PVector>> polygons) {
+		final List<Ring> rings = new ArrayList<>();
+		for (List<PVector> points : polygons) {
+			rings.add(checked(Ring.of(points)));
+		}
+		return rings;
+	}
+
+	/** Returns the outlines of all of the shapes in a shape, as they are bent by the field. */
+	private List<Ring> rings(PShape shape) {
+		final List<Ring> rings = new ArrayList<>();
+		for (List<Shapes.Outline> outlines : Shapes.outlines(shape, 0, 0)) {
+			rings.addAll(bent(areas(outlines), paths(outlines), 3));
+		}
+		return rings;
+	}
+
+	/** One bad point would otherwise stop all of the polygons from being drawn. */
+	private static Ring checked(Ring ring) {
+		if (ring.size() < 3) {
+			throw new IllegalArgumentException("A polygon needs at least 3 points.");
+		}
+		for (int i = 0; i < ring.size(); i++) {
+			if (!Double.isFinite(ring.x[i]) || !Double.isFinite(ring.y[i])) {
+				throw new IllegalArgumentException("A polygon can't have a point at (" + ring.x[i] + ", " + ring.y[i] + ").");
+			}
+		}
+		return ring;
 	}
 
 	/** Begins a shape that's made by calling {@link #vertex} for each point, then {@link #endShape}. */
@@ -913,10 +1065,10 @@ public final class Brush {
 			watercolour(List.of(ring(paths, fillSpacing())));
 		}
 		if (s.mass) {
-			mass(List.of(ring(paths, -0.15)));
+			mass(List.of(ring(paths, -0.15)), false);
 		}
 		if (s.hatch) {
-			hatchLines(List.of(ring(paths, 3)));
+			hatchLines(List.of(ring(paths, 3)), false);
 		}
 		if (s.stroke) {
 			stroke(paths);
@@ -942,10 +1094,10 @@ public final class Brush {
 
 	private void hatch(List<Ring> shape) {
 		if (s.mass) {
-			mass(shape);
+			mass(shape, false);
 		}
 		if (s.hatch) {
-			hatchLines(shape);
+			hatchLines(shape, false);
 		}
 	}
 
@@ -1046,9 +1198,9 @@ public final class Brush {
 		}
 	}
 
-	private void hatchLines(List<Ring> shape) {
-		final List<Hatching.Line> lines = Hatching.lines(shape, s.hatchDistance, s.hatchAngle, s.hatchRandomness, s.hatchContinuous,
-				s.hatchGradient, random);
+	private void hatchLines(List<Ring> shape, boolean overlaps) {
+		final List<Hatching.Line> lines = Hatching.lines(shape, overlaps, s.hatchDistance, s.hatchAngle, s.hatchRandomness,
+				s.hatchContinuous, s.hatchGradient, random);
 		final State before = s;
 		s = s.copy();
 		s.stroke = before.stroke || s.hatchBrush != null;
@@ -1068,7 +1220,7 @@ public final class Brush {
 		}
 	}
 
-	private void mass(List<Ring> shape) {
+	private void mass(List<Ring> shape, boolean overlaps) {
 		final State before = s;
 		s = s.copy();
 		s.stroke = true;
@@ -1076,13 +1228,13 @@ public final class Brush {
 		s.strokeColor = s.massColor;
 		s.strokeWeight = 1;
 		try {
-			mass(shape, s.massOptions);
+			mass(shape, overlaps, s.massOptions);
 		} finally {
 			s = before;
 		}
 	}
 
-	private void mass(List<Ring> shape, MassOptions options) {
+	private void mass(List<Ring> shape, boolean overlaps, MassOptions options) {
 		if (options.scribble) {
 			s.field = null; // these are wobbly enough
 		} else {
@@ -1093,7 +1245,7 @@ public final class Brush {
 				sides(ring, true);
 			}
 		}
-		new Mass(options, layoutRandom, noise, new Mass.Pen() {
+		new Mass(options, overlaps, layoutRandom, noise, new Mass.Pen() {
 			@Override
 			public void arc(double x, double y, double radius, double start, double sweep) {
 				arcStroke(x, y, radius, start, sweep);

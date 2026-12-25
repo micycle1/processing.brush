@@ -88,11 +88,14 @@ final class Shapes {
 			case PConstants.QUAD -> outlines.add(new Outline(ring(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7]), true));
 			case PConstants.RECT -> outlines.add(new Outline(rectangle(p[0], p[1], p[2], p[3], params), true));
 			case PConstants.ELLIPSE -> {
+				// Go around it clockwise, even if a side is negative
+				final float left = Math.min(p[0], p[0] + p[2]), top = Math.min(p[1], p[1] + p[3]);
+				final float w = Math.abs(p[2]), h = Math.abs(p[3]);
 				final float[] points = new float[2 * ELLIPSE_DETAIL];
 				for (int i = 0; i < ELLIPSE_DETAIL; i++) {
 					final double angle = 2 * Math.PI * i / ELLIPSE_DETAIL;
-					points[2 * i] = (float) (p[0] + p[2] / 2 * (1 + Math.cos(angle)));
-					points[2 * i + 1] = (float) (p[1] + p[3] / 2 * (1 + Math.sin(angle)));
+					points[2 * i] = (float) (left + w / 2 * (1 + Math.cos(angle)));
+					points[2 * i + 1] = (float) (top + h / 2 * (1 + Math.sin(angle)));
 				}
 				outlines.add(new Outline(ring(points), true));
 			}

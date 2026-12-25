@@ -68,6 +68,7 @@ Processing's own `clip()` and `blendMode()` don't affect brushes.
 | `wash(color, opacity)`, `noWash()` | Flat colour |
 | `hatch(distance, angle, randomness, continuous, gradient)`, `noHatch()` | Parallel strokes with the current brush. `hatchStyle(name, color, weight)` gives them a different one, which they need after `noStroke()`. |
 | `mass(name, color, options)`, `noMass()` | Shade loosely, as if by hand |
+| `hatchArray(polygons, overlaps)`, `massArray(polygons, overlaps)` | Hatch or shade several polygons as if they were one |
 | **Fields** | |
 | `field(name)`, `noField()` | Bend strokes and shapes: `hand`, `curved`, `zigzag`, `waves`, `seabed`, `spiral` or `columns` |
 | `addField(name, (x, y, t) -> angle)` | Add a field |
@@ -84,6 +85,24 @@ Processing's own `clip()` and `blendMode()` don't affect brushes.
 | `push()`, `pop()` | Save the brush, fill and so on, but not the transformation |
 
 Many have shorter versions.
+
+### Hatching several shapes as one
+Normally each shape is hatched by itself. `hatchArray()` hatches several together, so that the lines continue from one to the next, and `massArray()` does the same for shading. They take an array or list of polygons, or a `PShape`, whose children are combined. That can be a group of circles, or an SVG.
+
+```java
+float[][][] polygons = {
+  { {50, 50}, {350, 50}, {350, 350}, {50, 350} },
+  { {200, 200}, {500, 200}, {500, 500}, {200, 500} }
+};
+
+brush.hatch(8, QUARTER_PI);
+brush.hatchArray(polygons);       // where they overlap is empty
+brush.hatchArray(polygons, true); // where they overlap is hatched too
+```
+
+With `true`, a polygon whose points go around the other way (anticlockwise instead of clockwise) still makes a hole in those that it overlaps. If your polygons are random, some of them will.
+
+A field bends the edges of a `PShape` here, as it does with `shape()`, but not those of polygons, as with `polygon()`.
 
 ### Your own brushes
 
@@ -114,7 +133,8 @@ With the same seed, strokes and fills are nearly identical to those of p5.brush 
 * Brushes can draw on transparent layers, and fill shapes with holes.
 * Hatching that goes back and forth joins the near ends of strokes, and the pressure given to a vertex applies at that vertex.
 * The sketch's `randomSeed()` and `noiseSeed()` don't affect brushes.
-* There are no mouse or `instance()` helpers, or SVG export.
+* Shapes don't return their geometry to use again, so there's no `Polygon` class. There's no `Position` class either, but `fieldAngle(x, y)` gives the direction of a field.
+* `load()` is called `target()`.
 
 ## Credits
 * [p5.brush](https://github.com/acamposuribe/p5.brush), by Alejandro Campos Uribe (MIT)

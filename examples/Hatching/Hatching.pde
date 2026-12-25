@@ -3,7 +3,7 @@
 import com.github.micycle1.brush.*;
 
 void setup() {
-  size(900, 620);
+  size(900, 900);
   background(#FFFCF0);
 
   Brush brush = new Brush(this);
@@ -45,4 +45,22 @@ void setup() {
   brush.mass("crayon", #002185, new MassOptions().precision(0.9));
   brush.shape(font.getShape('B'), 580, 550);
   brush.noMass();
+
+  // Several shapes as one. Where they overlap is left empty...
+  PShape circles = createShape(GROUP);
+  for (int i = 0; i < 4; i++) {
+    circles.addChild(createShape(ELLIPSE, 110 + i * 80, 740, 150, 150));
+  }
+  brush.set("rotring", #222222, 1);
+  brush.hatch(6, -QUARTER_PI);
+  brush.hatchArray(circles);
+
+  // ...or not
+  float[][][] triangles = {
+    { {500, 850}, {600, 640}, {700, 850} },
+    { {600, 850}, {700, 640}, {800, 850} },
+    { {700, 850}, {770, 640}, {860, 850} }
+  };
+  brush.mass("pastel", #FF2702);
+  brush.massArray(triangles, true);
 }

@@ -21,9 +21,12 @@ final class Mass {
 	private final Simplex noise;
 	private final MassOptions options;
 	private final Pen pen;
+	private final boolean overlaps;
 
-	Mass(MassOptions options, Rng random, Simplex noise, Pen pen) {
+	/** @param overlaps whether to also fill where rings overlap, rather than those inside of others being holes */
+	Mass(MassOptions options, boolean overlaps, Rng random, Simplex noise, Pen pen) {
 		this.options = options;
+		this.overlaps = overlaps;
 		this.random = random;
 		this.noise = noise;
 		this.pen = pen;
@@ -32,7 +35,7 @@ final class Mass {
 	/**
 	 * Fills a shape.
 	 *
-	 * @param shape   rings, where those inside of others are holes
+	 * @param shape   rings
 	 * @param scatter that of the brush, which decides how far apart strokes are
 	 * @param lines   random numbers for the ends of strokes
 	 */
@@ -69,12 +72,12 @@ final class Mass {
 		return translated;
 	}
 
-	private static boolean contains(List<Ring> shape, double x, double y) {
-		int crossings = 0;
+	private boolean contains(List<Ring> shape, double x, double y) {
+		int winding = 0;
 		for (Ring ring : shape) {
-			crossings += ring.winding(x, y);
+			winding += ring.winding(x, y);
 		}
-		return (crossings & 1) != 0;
+		return Ring.inside(winding, overlaps);
 	}
 
 	/** Returns the least and greatest x, then y. */
@@ -102,7 +105,7 @@ final class Mass {
 		final double pivotX = (b[0] + b[1]) / 2 + sideX * away, pivotY = (b[2] + b[3]) / 2 + sideY * away;
 		final boolean several = shape.size() > 1;
 		Line last = null;
-		for (Line line : Hatching.lines(shape, distance, angle, randomness, false, options.gradient, lines)) {
+		for (Line line : Hatching.lines(shape, overlaps, distance, angle, randomness, false, options.gradient, lines)) {
 			if (random.next() < 0.35) {
 				// Lift the pencil part of the way along
 				final double t = random.range(0.35, 0.65);
@@ -170,7 +173,7 @@ final class Mass {
 	}
 
 	/** Whether an arc stays inside of a shape. */
-	private static boolean fits(List<Ring> shape, double x, double y, double radius, double start, double sweep) {
+	private boolean fits(List<Ring> shape, double x, double y, double radius, double start, double sweep) {
 		for (int i = 1; i < 8; i++) {
 			final double angle = start + sweep * i / 8;
 			if (!contains(shape, x + radius * Math.cos(angle), y + radius * Math.sin(angle))) {

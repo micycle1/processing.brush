@@ -8,10 +8,17 @@ import processing.core.PVector;
 final class Ring {
 
 	final double[] x, y;
+	private double minX = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, minY = Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
 
 	Ring(double[] x, double[] y) {
 		this.x = x;
 		this.y = y;
+		for (int i = 0; i < x.length; i++) {
+			minX = Math.min(minX, x[i]);
+			maxX = Math.max(maxX, x[i]);
+			minY = Math.min(minY, y[i]);
+			maxY = Math.max(maxY, y[i]);
+		}
 	}
 
 	static Ring of(float[][] points) {
@@ -55,10 +62,20 @@ final class Ring {
 	}
 
 	/**
-	 * How many times this goes around a point, counting one direction as negative. If it's odd,
-	 * the point is inside by the even-odd rule.
+	 * Whether a point is inside of some rings, that go around it this many times in total.
+	 *
+	 * @param overlaps whether it is where they overlap (the non-zero rule), rather than that
+	 *                 being a hole (the even-odd rule)
 	 */
+	static boolean inside(int winding, boolean overlaps) {
+		return overlaps ? winding != 0 : (winding & 1) != 0;
+	}
+
+	/** How many times this goes around a point, counting one direction as negative. */
 	int winding(double px, double py) {
+		if (px < minX || px > maxX || py < minY || py > maxY) {
+			return 0;
+		}
 		int winding = 0;
 		for (int i = 0, j = size() - 1; i < size(); j = i++) {
 			if (y[i] > py != y[j] > py && px < (x[j] - x[i]) * (py - y[i]) / (y[j] - y[i]) + x[i]) {
