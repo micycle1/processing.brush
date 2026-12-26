@@ -20,7 +20,7 @@ final class StrokeMask {
 	private static final int WINDOW = 1 << 20;
 
 	/** What is the same for all of the strokes that are drawn together. */
-	record Setup(BrushParams.Type type, int rotation, Tip tip, double nibAngle, double nibThickness, Affine transform, Clip clip,
+	record Setup(BrushParams.Type type, Rotation rotation, Tip tip, double nibAngle, double nibThickness, Affine transform, Clip clip,
 			double density, int paperSeed) {
 	}
 
@@ -343,9 +343,9 @@ final class StrokeMask {
 						final double ox = sw * stroke.scatter * spread();
 						final double oy = sw * stroke.scatter * spread();
 						double angle = 0;
-						if (setup.rotation == BrushParams.RANDOM) {
+						if (setup.rotation == Rotation.RANDOM) {
 							angle = Math.toRadians(Math.floor(random() * 360));
-						} else if (setup.rotation == BrushParams.NATURAL) {
+						} else if (setup.rotation == Rotation.NATURAL) {
 							angle = heading;
 						}
 						alpha *= Math.max(0.8, pressure) * (0.9 + 0.2 * random());

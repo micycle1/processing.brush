@@ -1,5 +1,6 @@
 package com.github.micycle1.brush;
 
+import java.util.Objects;
 import java.util.function.Consumer;
 
 import processing.core.PGraphics;
@@ -10,7 +11,7 @@ import processing.core.PImage;
  *
  * <pre>
  * brush.add("soft", new BrushParams().weight(0.4).scatter(2).sharpness(0.6).opacity(90));
- * brush.add("leaf", BrushParams.stamp(pg -&gt; pg.ellipse(0, 0, 8, 3)).spacing(4).rotate(BrushParams.NATURAL));
+ * brush.add("leaf", BrushParams.stamp(pg -&gt; pg.ellipse(0, 0, 8, 3)).spacing(4).rotate(Rotation.NATURAL));
  * </pre>
  *
  * Sizes are in pixels at a stroke weight of 1, unless otherwise mentioned. They aren't changed
@@ -18,12 +19,12 @@ import processing.core.PImage;
  */
 public final class BrushParams implements Cloneable {
 
-	/** Stamps are drawn upright. */
-	public static final int FIXED = 0;
-	/** Each stamp is turned at random. */
-	public static final int RANDOM = 1;
-	/** Stamps are turned to follow the stroke. */
-	public static final int NATURAL = 2;
+	/** The same as {@link Rotation#FIXED}. */
+	public static final Rotation FIXED = Rotation.FIXED;
+	/** The same as {@link Rotation#RANDOM}. */
+	public static final Rotation RANDOM = Rotation.RANDOM;
+	/** The same as {@link Rotation#NATURAL}. */
+	public static final Rotation NATURAL = Rotation.NATURAL;
 
 	enum Type {
 		PENCIL, SPRAY, MARKER, STAMP
@@ -38,7 +39,7 @@ public final class BrushParams implements Cloneable {
 	double spacing = 0.1;
 	double noise = 0.3;
 	Pressure pressure = Pressure.bell(0.15, 0.2, 1.1, 0.9);
-	int rotation = FIXED;
+	Rotation rotation = Rotation.FIXED;
 	boolean endCaps = true;
 	double nibAngle;
 	double nibThickness = 1;
@@ -191,9 +192,9 @@ public final class BrushParams implements Cloneable {
 		return this;
 	}
 
-	/** Sets how stamps are turned: {@link #FIXED}, {@link #RANDOM} or {@link #NATURAL}. */
-	public BrushParams rotate(int rotation) {
-		this.rotation = rotation;
+	/** Sets how stamps are turned. */
+	public BrushParams rotate(Rotation rotation) {
+		this.rotation = Objects.requireNonNull(rotation, "rotation");
 		return this;
 	}
 

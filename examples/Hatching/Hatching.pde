@@ -10,7 +10,7 @@ void setup() {
   brush.scaleBrushes(2.5);
 
   // Hatching: distance, angle, randomness, back and forth, and gradient
-  brush.set("HB", #222222, 1);
+  brush.set(Brushes.PENCIL_HB, #222222, 1);
   brush.hatch(8, QUARTER_PI);
   brush.rect(40, 40, 180, 180);
 
@@ -18,20 +18,20 @@ void setup() {
   brush.circle(350, 130, 180);
 
   // Twice, in a different brush and colour than the outline
-  brush.hatchStyle("marker", #FF2702, 0.5);
+  brush.hatchStyle(Brushes.MARKER, #FF2702, 0.5);
   brush.hatch(9, 0.3);
   brush.rect(480, 40, 180, 180);
-  brush.hatchStyle("marker", #002185, 0.5);
+  brush.hatchStyle(Brushes.MARKER, #002185, 0.5);
   brush.hatch(9, 0.3 + HALF_PI);
   brush.rect(480, 40, 180, 180);
   brush.noHatch();
 
   // Masses are shaded more freely
   brush.noStroke();
-  brush.mass("charcoal", #003C32);
+  brush.mass(Brushes.CHARCOAL, #003C32);
   brush.circle(780, 130, 180);
 
-  brush.mass("cpencil", #7B4800, new MassOptions().scribble().strength(0.8));
+  brush.mass(Brushes.CPENCIL, #7B4800, new MassOptions().scribble().strength(0.8));
   brush.rect(40, 280, 180, 280);
   brush.noMass();
 
@@ -42,7 +42,7 @@ void setup() {
   brush.shape(font.getShape('R'), 250, 550);
   brush.noFill();
 
-  brush.mass("crayon", #002185, new MassOptions().precision(0.9));
+  brush.mass(Brushes.CRAYON, #002185, new MassOptions().precision(0.9));
   brush.shape(font.getShape('B'), 580, 550);
   brush.noMass();
 
@@ -51,7 +51,7 @@ void setup() {
   for (int i = 0; i < 4; i++) {
     circles.addChild(createShape(ELLIPSE, 110 + i * 80, 740, 150, 150));
   }
-  brush.set("rotring", #222222, 1);
+  brush.set(Brushes.ROTRING, #222222, 1);
   brush.hatch(6, -QUARTER_PI);
   brush.hatchArray(circles);
 
@@ -61,6 +61,6 @@ void setup() {
     { {600, 850}, {700, 640}, {800, 850} },
     { {700, 850}, {770, 640}, {860, 850} }
   };
-  brush.mass("pastel", #FF2702);
+  brush.mass(Brushes.PASTEL, #FF2702);
   brush.massArray(triangles, true);
 }

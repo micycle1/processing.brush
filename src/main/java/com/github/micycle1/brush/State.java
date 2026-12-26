@@ -4,7 +4,7 @@ package com.github.micycle1.brush;
 final class State implements Cloneable {
 
 	boolean stroke = true;
-	String brush = "HB";
+	String brush = Brushes.PENCIL_HB.key;
 	int strokeColor = 0xff000000;
 	double strokeWeight = 1;
 	Clip clip;

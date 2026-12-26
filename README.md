@@ -24,8 +24,8 @@ void setup() {
   Brush brush = new Brush(this);
   brush.scaleBrushes(3);
 
-  brush.set("charcoal", #002185, 1); // brush, colour, weight
-  brush.fill(#FCD300, 120);          // colour, opacity
+  brush.set(Brushes.CHARCOAL, #002185, 1); // brush, colour, weight
+  brush.fill(#FCD300, 120);                // colour, opacity
   brush.circle(300, 300, 350);
 }
 ```
@@ -33,6 +33,23 @@ void setup() {
 For FX2D also add `import processing.javafx.*;`, as for any sketch.
 
 Everything follows Processing's conventions: coordinates start at the top left, angles are in radians and clockwise, `circle()` and `arc()` take a diameter, and `translate()`, `rotate()`, `scale()`, `rectMode()` and `ellipseMode()` have their usual effect.
+
+### How it works
+**Only methods called on the `Brush` object draw with brushes.** Processing's own functions aren't changed by it: `circle(…)` still draws an ordinary circle, and `brush.circle(…)` draws a brushed one.
+
+```java
+brush.set(Brushes.CHARCOAL, #002185, 1);
+brush.circle(200, 200, 100); // charcoal
+circle(400, 200, 100);       // an ordinary circle, with the sketch's own fill() and stroke()
+```
+
+A `Brush` isn't a single pencil or marker, but the whole box of them, with its own current settings. You normally make one in `setup()`, and keep it in a global variable if `draw()` uses it too.
+
+It works as Processing does: you choose settings, then draw shapes.
+* **Settings stay until you change them**, including from one frame to the next. After `brush.set(Brushes.MARKER, …)`, everything that `brush` strokes is in marker, until the next `set()` or `pick()`. (`mass()` and `hatchStyle()` choose their own brushes.) `brush.push()` and `brush.pop()` save and restore them.
+* **Each shape uses all the settings that are on.** With a stroke, fill and hatching on, `brush.circle()` does all three. Turn them off with `noStroke()`, `noFill()`, `noHatch()` and so on. `line()`, `flowLine()` and `arc()` only use the stroke. To begin with, there's only a black `HB` pencil stroke.
+* **They are separate from the sketch's settings.** `fill(#FF0000)` doesn't affect brushes, and `brush.fill(#FF0000)` doesn't affect Processing's shapes. Only the transformation, `rectMode()`, `ellipseMode()` and `colorMode()` are shared.
+* **Stroke weight is a multiplier, not a number of pixels.** `brush.strokeWeight(2)` makes a brush twice its normal size, which is different for each: a marker is normally about 2 pixels wide, or 6 after `scaleBrushes(3)`. Use `scaleBrushes()` once to suit the size of your canvas, and the weight to make some strokes thicker than others.
 
 ### When things are drawn
 Brushes appear on the canvas at the end of `draw()`, because strokes of the same colour are blended together. Call `brush.flush()` to have them appear sooner. **It's needed before**:
@@ -55,12 +72,15 @@ image(layer, 0, 0);
 Processing's own `clip()` and `blendMode()` don't affect brushes.
 
 ### Functions
+These are all methods of `Brush`, so call them as `brush.set(…)`, `brush.line(…)` and so on. The exception is `Plot`, a class: make one with `new Plot(PlotType.CURVE)` or `new Plot(PlotType.SEGMENTS)`, and draw it with `brush.plot(…)`.
+
+Brushes and fields that you add yourself are chosen by name, as in `brush.set("leaves", …)`. That works for the standard ones too: `"charcoal"` is the same as `Brushes.CHARCOAL`, and `"2B"` as `Brushes.PENCIL_2B`.
 
 | | |
 |---|---|
 | **Strokes** | |
-| `set(name, color, weight)` | Choose a brush: `pen`, `rotring`, `2B`, `HB`, `2H`, `cpencil`, `pastel`, `crayon`, `charcoal`, `spray` or `marker`. Also `pick(name)`, `stroke(color)`, `strokeWeight(weight)` and `noStroke()`. |
-| `scaleBrushes(factor)` | Make all brushes larger. They are small, so most sketches need about 3. Call it once, in `setup()`; it doesn't affect brushes added later. |
+| `set(brush, color, weight)` | Choose a brush: `Brushes.PEN`, `ROTRING`, `PENCIL_2B`, `PENCIL_HB`, `PENCIL_2H`, `CPENCIL`, `PASTEL`, `CRAYON`, `CHARCOAL`, `SPRAY` or `MARKER`. Also `pick(brush)`, `stroke(color)`, `strokeWeight(weight)` and `noStroke()`. The weight [isn't in pixels](#how-it-works). |
+| `scaleBrushes(factor)` | Make all brushes larger. The standard ones suit a drawing about 200 pixels wide, so most sketches need about 3. Call it once, in `setup()`; it doesn't affect brushes added later. |
 | `clip(x1, y1, x2, y2)`, `noClip()` | Confine strokes to a rectangle |
 | `add(name, params)`, `box()` | Add a brush; list them |
 | **Fills** | |
@@ -68,21 +88,24 @@ Processing's own `clip()` and `blendMode()` don't affect brushes.
 | `fillBleed(strength, inwards, angle, softness)` | How far it spreads, and in which direction it runs |
 | `fillTexture(texture, border, scatter, separation)` | How the pigment settles |
 | `wash(color, opacity)`, `noWash()` | Flat colour |
-| `hatch(distance, angle, randomness, continuous, gradient)`, `noHatch()` | Parallel strokes with the current brush. `hatchStyle(name, color, weight)` gives them a different one, which they need after `noStroke()`. |
-| `mass(name, color, options)`, `noMass()` | Shade loosely, as if by hand |
+| `hatch(distance, angle, randomness, continuous, gradient)`, `noHatch()` | Parallel strokes with the current brush. `hatchStyle(brush, color, weight)` gives them a different one, which they need after `noStroke()`. |
+| `mass(brush, color, options)`, `noMass()` | Shade loosely, as if by hand. The options can be left out, or are such as `new MassOptions().strength(0.5).outline(true)`. |
 | `hatchArray(polygons, overlaps)`, `massArray(polygons, overlaps)` | Hatch or shade several polygons as if they were one |
 | **Fields** | |
-| `field(name)`, `noField()` | Bend strokes and shapes: `hand`, `curved`, `zigzag`, `waves`, `seabed`, `spiral` or `columns` |
-| `addField(name, (x, y, t) -> angle)` | Add a field |
+| `field(field)`, `noField()` | Bend strokes and shapes: `Fields.HAND`, `CURVED`, `ZIGZAG`, `WAVES`, `SEABED`, `SPIRAL` or `COLUMNS` |
+| `addField(name, (x, y, t) -> angle)`, `listFields()` | Add a field; list them |
+| `fieldAngle(x, y)` | The direction of the field at a point |
 | `refreshField(time)` | Animate it. Call `seed(n)` just before, or the standard fields change at random. |
 | `wiggle(amount)` | Make strokes unsteady |
 | **Shapes** | |
-| `line`, `flowLine`, `arc`, `spline` | Strokes. `flowLine(x, y, length, angle)` starts at a point and follows the field. |
+| `line`, `flowLine`, `arc`, `spline` | Strokes. `flowLine(x, y, length, angle)` starts at a point and follows the field. `spline` is also filled and so on, if that's on. |
 | `rect`, `circle`, `ellipse`, `polygon` | Drawn with the current stroke, fill, wash, hatching and mass |
 | `beginShape(curvature)`, `vertex(x, y, pressure)`, `endShape(CLOSE)` | Shapes with rounded corners |
 | `shape(PShape)` | A `PShape` with its holes, such as an SVG, or a letter: `font.getShape('A')` |
 | `beginStroke`, `move`, `endStroke`, `Plot` | Strokes described by direction and length |
 | **Other** | |
+| `flush()` | Put what's been drawn on the canvas now (see [above](#when-things-are-drawn)) |
+| `target(graphics)`, `target()` | Draw on a `PGraphics`; draw on the sketch again |
 | `seed(n)`, `noiseSeed(n)` | Draw the same thing each time. The second is for fields and `mass()`. |
 | `push()`, `pop()` | Save the brush, fill and so on, but not the transformation |
 
@@ -116,8 +139,12 @@ brush.add("soft", new BrushParams().weight(0.4).scatter(2).sharpness(0.6).opacit
 brush.add("nib", BrushParams.marker().weight(6).opacity(3).nib(-QUARTER_PI, 0.15));
 
 // A drawing or a PImage, stamped along the stroke
-brush.add("leaves", BrushParams.stamp(pg -> pg.ellipse(0, 0, 12, 5)).spacing(14).opacity(200).rotate(BrushParams.NATURAL));
+brush.add("leaves", BrushParams.stamp(pg -> pg.ellipse(0, 0, 12, 5)).spacing(14).opacity(200).rotate(Rotation.NATURAL));
+
+brush.set("leaves", #6B9404, 1);
 ```
+
+`Rotation.NATURAL` turns stamps to follow the stroke, `RANDOM` turns each at random, and `FIXED` keeps them upright.
 
 ## Speed
 With 8 logical cores a long stroke takes 2 to 5 ms, a watercolour fill that's 300 pixels wide about 25 ms, and one that covers most of an 800 × 800 canvas about 100 ms. With a `pixelDensity()` of 2 there are four times as many pixels. This suits pictures that build up, or that are drawn once with `noLoop()`, more than ones that are redrawn in every frame.

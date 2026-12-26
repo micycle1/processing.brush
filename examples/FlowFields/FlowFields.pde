@@ -27,7 +27,7 @@ void start() {
 
 void draw() {
   // Strokes of one colour at a time are quicker, and blend with each other
-  brush.set(random(1) < 0.5 ? "charcoal" : "2B", colors[frameCount / 10 % colors.length], 1);
+  brush.set(random(1) < 0.5 ? Brushes.CHARCOAL : Brushes.PENCIL_2B, colors[frameCount / 10 % colors.length], 1);
   for (int i = 0; i < 4; i++) {
     brush.flowLine(random(width), random(height), random(60, 300), 0);
   }

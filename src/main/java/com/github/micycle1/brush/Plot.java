@@ -2,13 +2,14 @@ package com.github.micycle1.brush;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * A path described by the directions it takes, rather than by points. For example, this is
  * a spiral:
  *
  * <pre>
- * Plot p = new Plot(Plot.CURVE);
+ * Plot p = new Plot(PlotType.CURVE);
  * for (int i = 0; i &lt; 12; i++) {
  *   p.addSegment(i * HALF_PI, 20 + i * 10, 1);
  * }
@@ -20,10 +21,10 @@ import java.util.List;
  */
 public final class Plot {
 
-	/** Segments bend from their own angle to that of the next one. */
-	public static final int CURVE = 0;
-	/** Segments are straight. */
-	public static final int SEGMENTS = 1;
+	/** The same as {@link PlotType#CURVE}. */
+	public static final PlotType CURVE = PlotType.CURVE;
+	/** The same as {@link PlotType#SEGMENTS}. */
+	public static final PlotType SEGMENTS = PlotType.SEGMENTS;
 
 	private final boolean curved;
 	private final List<double[]> segments = new ArrayList<>(); // angle, length, pressure
@@ -33,12 +34,9 @@ public final class Plot {
 	private double rotation;
 	private double length;
 
-	/** @param type {@link #CURVE} or {@link #SEGMENTS} */
-	public Plot(int type) {
-		if (type != CURVE && type != SEGMENTS) {
-			throw new IllegalArgumentException("The type must be Plot.CURVE or Plot.SEGMENTS.");
-		}
-		curved = type == CURVE;
+	/** @param type whether its segments are curves or straight */
+	public Plot(PlotType type) {
+		curved = Objects.requireNonNull(type, "type") == PlotType.CURVE;
 	}
 
 	public Plot addSegment(double angle, double length) {
@@ -141,14 +139,14 @@ public final class Plot {
 			startX = points[0][0];
 			startY = points[0][1];
 			if (this.curvature == 0) {
-				plot = new Plot(SEGMENTS);
+				plot = new Plot(PlotType.SEGMENTS);
 				for (int i = 0; i < (closed ? n : n - 1); i++) {
 					plot.addSegment(angle(i), distance(i), points[i][2]);
 				}
 				plot.end(plot.segments.get(plot.segments.size() - 1)[0], points[closed ? 0 : n - 1][2]);
 				return;
 			}
-			plot = new Plot(CURVE);
+			plot = new Plot(PlotType.CURVE);
 			if (closed) {
 				// It starts where the corner at the second point does
 				final double cut = cut(1);

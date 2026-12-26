@@ -83,6 +83,51 @@ public class BrushTest {
 		assertArrayEquals(draw(5, BrushTest::everything), draw(5, BrushTest::everything));
 	}
 
+	// Names
+
+	private static String[] names(Object[] values) {
+		return Arrays.stream(values).map(Object::toString).toArray(String[]::new);
+	}
+
+	@Test
+	public void enumsAreTheStandardBrushesAndFields() {
+		assertArrayEquals(names(Brushes.values()), brush.box());
+		assertArrayEquals(names(Fields.values()), brush.listFields());
+	}
+
+	@Test
+	public void enumsDrawTheSameAsNames() {
+		final int[] named = draw(5, b -> {
+			b.field("waves");
+			b.set("charcoal", RED, 2);
+			b.hatchStyle("marker", BLUE, 1);
+			b.hatch(8, 1);
+			b.mass("pastel", BLUE, new MassOptions().strength(0.2));
+			b.circle(150, 150, 150);
+		});
+		assertArrayEquals(named, draw(5, b -> {
+			b.field(Fields.WAVES);
+			b.set(Brushes.CHARCOAL, RED, 2);
+			b.hatchStyle(Brushes.MARKER, BLUE, 1);
+			b.hatch(8, 1);
+			b.mass(Brushes.PASTEL, BLUE, new MassOptions().strength(0.2));
+			b.circle(150, 150, 150);
+		}));
+	}
+
+	@Test
+	public void enumChoosesTheBrushThatReplacedTheStandardOne() {
+		final Consumer<Brush> replace = b -> b.add("pen", BrushParams.marker().weight(20).opacity(50));
+		final int[] named = draw(5, replace.andThen(b -> {
+			b.set("pen", RED);
+			b.line(20, 150, 280, 150);
+		}));
+		assertArrayEquals(named, draw(5, replace.andThen(b -> {
+			b.set(Brushes.PEN, RED);
+			b.line(20, 150, 280, 150);
+		})));
+	}
+
 	@Test
 	public void otherSeedDrawsSomethingElse() {
 		assertFalse(Arrays.equals(draw(5, BrushTest::everything), draw(6, BrushTest::everything)));

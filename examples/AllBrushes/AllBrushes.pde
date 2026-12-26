@@ -19,7 +19,7 @@ void setup() {
   brush.add("leaves", BrushParams.stamp(pg -> {
     pg.ellipse(0, -5, 12, 5);
     pg.ellipse(6, 5, 12, 5);
-  }).spacing(16).scatter(1).opacity(200).rotate(BrushParams.NATURAL).endCaps(false));
+  }).spacing(16).scatter(1).opacity(200).rotate(Rotation.NATURAL).endCaps(false));
 
   int[] colors = {#002185, #003C32, #FF2702, #6B9404, #7B4800};
   String[] names = brush.box();

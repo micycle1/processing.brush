@@ -33,7 +33,7 @@ import processing.core.PVector;
  *   background(255, 252, 240);
  *   brush = new Brush(this);
  *   brush.scaleBrushes(3);
- *   brush.set("charcoal", #002185, 1);
+ *   brush.set(Brushes.CHARCOAL, #002185, 1);
  *   brush.fill(#FCD300, 100);
  *   brush.circle(300, 300, 350);
  * }
@@ -61,7 +61,7 @@ public final class Brush {
 	/** For what is drawn, and for how it is laid out. */
 	private Rng random, layoutRandom;
 	private Simplex noise, fieldNoise;
-	private final Fields fields;
+	private final FieldGrids fields;
 	private int seedHash;
 
 	/** The shape that's being made by beginShape() and vertex(). */
@@ -77,7 +77,7 @@ public final class Brush {
 		final long seed = System.nanoTime();
 		noiseSeed(seed);
 		seed(seed);
-		fields = new Fields(layoutRandom, fieldNoise);
+		fields = new FieldGrids(layoutRandom, fieldNoise);
 		addStandardBrushes();
 		final Lifecycle lifecycle = new Lifecycle();
 		sketch.registerMethod("pre", lifecycle);
@@ -183,17 +183,17 @@ public final class Brush {
 	// ---------------------------------------------------------------------------------------
 
 	private void addStandardBrushes() {
-		add("pen", pencil(0.3, 0.15, 0.9, 0.7, 150, 0.1).bellPressure(0.15, 0.2, 1.2, 1));
-		add("rotring", pencil(0.15, 0.05, 0.7, 0.9, 210, 0.1).bellPressure(0.35, 0.2, 1.3, 1));
-		add("2B", pencil(0.3, 0.75, 0.45, 0.8, 180, 0.1).bellPressure(0.1, 0.3, 1.1, 0.9));
-		add("HB", pencil(0.3, 0.6, 0.3, 0.7, 170, 0.1).bellPressure(0.15, 0.2, 1.1, 0.9));
-		add("2H", pencil(0.2, 0.6, 0.3, 0.75, 120, 0.1).bellPressure(0.15, 0.2, 1.1, 0.9));
-		add("cpencil", pencil(0.35, 0.55, 0.8, 0.7, 75, 0.1).bellPressure(0.15, 0.2, 0.95, 1.1));
-		add("pastel", pencil(0.7, 5, 0.91, 1, 30, 0.085 / 3).bellPressure(0.4, 0.05, 1.09, 0.93).noise(1));
-		add("crayon", pencil(0.33, 1.9, 0.75, 2, 159, 0.07).pressure(1.1, 0.9).noise(1));
-		add("charcoal", pencil(0.35, 1.5, 0.68, 2, 120, 0.03).bellPressure(0.15, 0.4, 1.1, 0.95));
-		add("spray", BrushParams.spray());
-		add("marker", BrushParams.marker());
+		add(Brushes.PEN.key, pencil(0.3, 0.15, 0.9, 0.7, 150, 0.1).bellPressure(0.15, 0.2, 1.2, 1));
+		add(Brushes.ROTRING.key, pencil(0.15, 0.05, 0.7, 0.9, 210, 0.1).bellPressure(0.35, 0.2, 1.3, 1));
+		add(Brushes.PENCIL_2B.key, pencil(0.3, 0.75, 0.45, 0.8, 180, 0.1).bellPressure(0.1, 0.3, 1.1, 0.9));
+		add(Brushes.PENCIL_HB.key, pencil(0.3, 0.6, 0.3, 0.7, 170, 0.1).bellPressure(0.15, 0.2, 1.1, 0.9));
+		add(Brushes.PENCIL_2H.key, pencil(0.2, 0.6, 0.3, 0.75, 120, 0.1).bellPressure(0.15, 0.2, 1.1, 0.9));
+		add(Brushes.CPENCIL.key, pencil(0.35, 0.55, 0.8, 0.7, 75, 0.1).bellPressure(0.15, 0.2, 0.95, 1.1));
+		add(Brushes.PASTEL.key, pencil(0.7, 5, 0.91, 1, 30, 0.085 / 3).bellPressure(0.4, 0.05, 1.09, 0.93).noise(1));
+		add(Brushes.CRAYON.key, pencil(0.33, 1.9, 0.75, 2, 159, 0.07).pressure(1.1, 0.9).noise(1));
+		add(Brushes.CHARCOAL.key, pencil(0.35, 1.5, 0.68, 2, 120, 0.03).bellPressure(0.15, 0.4, 1.1, 0.95));
+		add(Brushes.SPRAY.key, BrushParams.spray());
+		add(Brushes.MARKER.key, BrushParams.marker());
 	}
 
 	private static BrushParams pencil(double weight, double scatter, double sharpness, double grain, double opacity, double spacing) {
@@ -242,6 +242,21 @@ public final class Brush {
 		pick(brush);
 		stroke(color);
 		strokeWeight(weight);
+	}
+
+	/** Chooses the brush for strokes, and its colour. */
+	public void set(Brushes brush, int color) {
+		set(brush.key, color);
+	}
+
+	/** Chooses the brush for strokes, its colour, and how large it is, where 1 is normal. */
+	public void set(Brushes brush, int color, double weight) {
+		set(brush.key, color, weight);
+	}
+
+	/** Chooses the brush for strokes. */
+	public void pick(Brushes brush) {
+		pick(brush.key);
 	}
 
 	/** Chooses the brush for strokes. */
@@ -467,6 +482,11 @@ public final class Brush {
 		s.hatchWeight = weight;
 	}
 
+	/** Chooses a different brush for hatching than for strokes. */
+	public void hatchStyle(Brushes brush, int color, double weight) {
+		hatchStyle(brush.key, color, weight);
+	}
+
 	/** Stops hatching, and forgets its style. */
 	public void noHatch() {
 		s.hatch = false;
@@ -486,6 +506,15 @@ public final class Brush {
 		s.massOptions = options;
 	}
 
+	/** Fills shapes by going over them loosely with a brush, like a hand would. */
+	public void mass(Brushes brush, int color) {
+		mass(brush.key, color);
+	}
+
+	public void mass(Brushes brush, int color, MassOptions options) {
+		mass(brush.key, color, options);
+	}
+
 	public void noMass() {
 		s.mass = false;
 	}
@@ -494,9 +523,14 @@ public final class Brush {
 	// Fields
 	// ---------------------------------------------------------------------------------------
 
+	/** Bends strokes, and the edges of shapes, with one of the standard flow fields. */
+	public void field(Fields field) {
+		field(field.key);
+	}
+
 	/**
-	 * Bends strokes, and the edges of shapes, with a flow field. The standard ones are hand,
-	 * curved, zigzag, waves, seabed, spiral and columns.
+	 * Bends strokes, and the edges of shapes, with a flow field, such as one from
+	 * {@link #addField}. The names of the standard ones are those of {@link Fields}, in lower case.
 	 */
 	public void field(String name) {
 		fields.check(name);
@@ -510,7 +544,7 @@ public final class Brush {
 
 	/** Makes strokes unsteady, by an amount that is normally about 1. */
 	public void wiggle(double amount) {
-		field("hand");
+		field(Fields.HAND);
 		s.wiggle = amount;
 	}
 
@@ -615,11 +649,11 @@ public final class Brush {
 
 	/** Begins a stroke that's made by calling {@link #move} for each part, then {@link #endStroke}. Its parts are curves. */
 	public void beginStroke(double x, double y) {
-		beginStroke(Plot.CURVE, x, y);
+		beginStroke(PlotType.CURVE, x, y);
 	}
 
-	/** @param type {@link Plot#CURVE} or {@link Plot#SEGMENTS} */
-	public void beginStroke(int type, double x, double y) {
+	/** @param type whether its parts are curves or straight */
+	public void beginStroke(PlotType type, double x, double y) {
 		plot = new Plot(type);
 		plotX = x;
 		plotY = y;
@@ -696,7 +730,7 @@ public final class Brush {
 		x += toCentre;
 		y += toCentre;
 		final double start = -layoutRandom.range(0, 2 * Math.PI);
-		final Plot circle = new Plot(Plot.CURVE);
+		final Plot circle = new Plot(PlotType.CURVE);
 		for (int i = 0; i < 4; i++) {
 			final double wobble = irregularity == 0 ? 0 : irregularity * layoutRandom.range(-0.15, 0.15);
 			final double stretch = irregularity == 0 ? 1 : 1 + irregularity * layoutRandom.range(0, 0.2);

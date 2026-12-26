@@ -28,7 +28,7 @@ void draw() {
   }
 
   // A few pencil lines on top, that aren't quite steady
-  brush.set("2B", #222222, 1);
+  brush.set(Brushes.PENCIL_2B, #222222, 1);
   brush.noFill();
   brush.wiggle(2);
   for (int i = 0; i < 3; i++) {

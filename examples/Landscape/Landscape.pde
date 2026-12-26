@@ -39,7 +39,7 @@ void draw() {
   brush.noFill();
 
   // Birds
-  brush.set("pen", #222222, 1.5);
+  brush.set(Brushes.PEN, #222222, 1.5);
   for (int i = 0; i < 7; i++) {
     float x = random(100, 900), y = random(60, 220), s = random(8, 18);
     float[][] wings = {{x - s, y - s / 2, 0.6}, {x - s / 2, y - s * 0.7, 1}, {x, y, 1.2}, {x + s / 2, y - s * 0.7, 1}, {x + s, y - s / 2, 0.6}};
@@ -47,9 +47,9 @@ void draw() {
   }
 
   // Grass
-  brush.field("curved");
+  brush.field(Fields.CURVED);
   for (int c : new int[] {#1B3A1E, #6B9404}) {
-    brush.set("cpencil", c, 1);
+    brush.set(Brushes.CPENCIL, c, 1);
     for (int i = 0; i < 250; i++) {
       brush.flowLine(random(width), height + 10, random(30, 110), -HALF_PI + random(-0.3, 0.3));
     }
